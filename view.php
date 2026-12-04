@@ -112,9 +112,17 @@ if (empty($boardid)) {
             if (empty($groupid)) {
                 $boardid = $boardmanager->create_board();
             } else {
+                // Check if user is member of the given group, visible groups mode is active or
+                // if the user has permission to view all boards.
+                if (!groups_group_visible($groupid, $course, $cm)) {
+                    require_capability('mod/kanban:viewallboards', $context);
+                }
                 $boardid = $boardmanager->create_group_board($groupid);
             }
         } else {
+            if ($userid != $USER->id) {
+                require_capability('mod/kanban:viewallboards', $context);
+            }
             $boardid = $boardmanager->create_user_board($userid);
         }
         $boardmanager->load_board($boardid);
