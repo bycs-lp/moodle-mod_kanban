@@ -1135,7 +1135,7 @@ class boardmanager {
         $cardupdate['hasattachment'] = count($cardupdate['attachments']) > 0;
         $description = $cardupdate['description'] ?? $card['description'] ?? '';
         $cardupdate['hasdescription'] = trim($description) !== '' || $cardupdate['hasattachment'];
-        if (isset($cardupdate['description']) || !empty($cardupdate['descriptionformat'])) {
+        if (isset($cardupdate['description']) || isset($cardupdate['descriptionformat'])) {
             $cardupdate['description'] = file_rewrite_pluginfile_urls(
                 format_text(
                     $cardupdate['description'] ?? $card['description'],
