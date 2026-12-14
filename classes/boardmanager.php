@@ -1135,9 +1135,13 @@ class boardmanager {
         $cardupdate['hasattachment'] = count($cardupdate['attachments']) > 0;
         $description = $cardupdate['description'] ?? $card['description'] ?? '';
         $cardupdate['hasdescription'] = trim($description) !== '' || $cardupdate['hasattachment'];
-        if (!empty($cardupdate['description'])) {
+        if (isset($cardupdate['description']) || isset($cardupdate['descriptionformat'])) {
             $cardupdate['description'] = file_rewrite_pluginfile_urls(
-                $cardupdate['description'],
+                format_text(
+                    $cardupdate['description'] ?? $card['description'],
+                    $cardupdate['descriptionformat'] ?? $card['descriptionformat'] ?? FORMAT_HTML,
+                    ['context' => $context]
+                ),
                 'pluginfile.php',
                 $context->id,
                 'mod_kanban',
