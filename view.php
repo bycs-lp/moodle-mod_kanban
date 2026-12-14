@@ -53,6 +53,9 @@ if (!empty($boardid)) {
     $pageurl->param('boardid', $boardid);
 }
 if (!empty($userid)) {
+    if ($kanban->userboards == constants::MOD_KANBAN_NOUSERBOARDS) {
+        throw new moodle_exception('userboardsnotallowed', 'mod_kanban');
+    }
     $pageurl->param('user', $userid);
 }
 if (!empty($cardid)) {
@@ -65,11 +68,6 @@ if (!empty($allboards)) {
 $PAGE->set_url($pageurl);
 $PAGE->set_title(get_string('pluginname', 'mod_kanban') . ' ' . $kanban->name);
 $PAGE->set_heading($kanban->name);
-
-$completion = new completion_info($course);
-$completion->set_module_viewed($cm);
-
-echo $OUTPUT->header();
 
 $groupselector = '';
 $groupid = 0;
@@ -112,9 +110,20 @@ if (empty($boardid)) {
             if (empty($groupid)) {
                 $boardid = $boardmanager->create_board();
             } else {
+                // Check if user is member of the given group, visible groups mode is active or
+                // if the user has permission to view all boards.
+                if (!groups_group_visible($groupid, $course, $cm) || has_capability('moodle/site:accessallgroups', $context)) {
+                    require_capability('mod/kanban:viewallboards', $context);
+                }
                 $boardid = $boardmanager->create_group_board($groupid);
             }
         } else {
+            if ($userid != $USER->id) {
+                require_capability('mod/kanban:viewallboards', $context);
+                if (!is_enrolled($context, $userid)) {
+                    throw new moodle_exception('usernotenrolled', 'mod_kanban');
+                }
+            }
             $boardid = $boardmanager->create_user_board($userid);
         }
         $boardmanager->load_board($boardid);
@@ -126,6 +135,11 @@ if (empty($boardid)) {
     $board = $DB->get_record('kanban_board', ['id' => $boardid, 'kanban_instance' => $kanban->id]);
     helper::check_permissions_for_user_or_group($board, $context, $cm, constants::MOD_KANBAN_VIEW);
 }
+
+$completion = new completion_info($course);
+$completion->set_module_viewed($cm);
+
+echo $OUTPUT->header();
 
 $boards = [];
 if (!empty($allboards)) {
